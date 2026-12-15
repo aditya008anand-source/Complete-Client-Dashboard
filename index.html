@@ -860,6 +860,7 @@ async function loadAll(){
       };
     });
     initF();initRenewalFilters();r1();r2();r3();r4();r5();r6();
+    var rm=document.getElementById('renewalModule');if(rm)rm.style.display='none';
     document.getElementById('lastUp').textContent=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
     document.getElementById('fSt').textContent='Patients: '+DS.patient.length+' · Kits: '+DS.logistics.length+' · Consultations: '+DS.consult.length+' · Loyalty pts: '+fN(DS.loyalty.reduce(function(s,r){return s+r.coinsEarned;},0))+' · DAU avg: '+(DS.app.filter(function(r){return r.dau>0;}).length?(DS.app.filter(function(r){return r.dau>0;}).reduce(function(s,r){return s+r.dau;},0)/DS.app.filter(function(r){return r.dau>0;}).length).toFixed(1):'—');
   }catch(e){console.error(e);alert('Could not load data. Ensure sheets are published to web.\n'+e);}
