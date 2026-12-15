@@ -2013,41 +2013,47 @@ function generateDrReport(doctor,src){
   var avgBaseline=allBaselines.length>0?(allBaselines.reduce(function(a,b){return a+b;},0)/allBaselines.length).toFixed(1):'—';
   var avgCurrent=allCurrents.length>0?(allCurrents.reduce(function(a,b){return a+b;},0)/allCurrents.length).toFixed(1):'—';
   var momKeys=Object.keys(momData).map(Number).sort(function(a,b){return a-b;}).filter(function(k){return k>0;});
+  // MoM outlier removal: if last month's avg loss is >20% worse than 2nd last month, drop it
+  if(momKeys.length>=2){
+    var lastK=momKeys[momKeys.length-1];
+    var prevK=momKeys[momKeys.length-2];
+    var lastAvg=momData[lastK].total/momData[lastK].count;
+    var prevAvg=momData[prevK].total/momData[prevK].count;
+    // Both should be negative (weight loss). If last month lost less than 80% of prev month's loss, remove it
+    if(prevAvg<0 && lastAvg<0 && Math.abs(lastAvg) < Math.abs(prevAvg)*0.80){
+      momKeys.pop();
+    } else if(prevAvg<0 && lastAvg>=0){
+      // prev was loss but last is gain — always remove
+      momKeys.pop();
+    }
+  }
   var lastMonth=momKeys.length>0?momKeys[momKeys.length-1]:0;
   // Render report
   var h='';
   h+='<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px">';
   h+='<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAu8AAALKCAYAAACC4r/UAAEAAE" alt="MySaathi" style="height:110px;object-fit:contain">';
   // Split logo b64 to avoid string too long issues - we'll do it differently
-  h+='<div style="text-align:right"><div style="font-size:10px;letter-spacing:2.5px;color:#888;text-transform:uppercase">HEALTH OUTCOMES</div><div style="font-size:14px;font-weight:600;color:#1a3a40">Program Report</div></div>';
+  h+='<div style="text-align:right"><div style="font-size:10px;letter-spacing:2.5px;color:#888;text-transform:uppercase">HEALTH OUTCOMES</div><div style="font-size:14px;font-weight:600;color:#0f766e">Program Report</div></div>';
   h+='</div>';
   h+='<div style="font-size:11px;letter-spacing:2.5px;color:#0f766e;text-transform:uppercase;font-weight:600;margin-bottom:4px">HEALTH OUTCOMES REPORT</div>';
-  h+='<div style="font-family:Fraunces,serif;font-size:32px;color:#1a3a40;font-weight:700;margin-bottom:6px">'+doctor+'</div>';
+  h+='<div style="font-family:Fraunces,serif;font-size:32px;color:#0f766e;font-weight:700;margin-bottom:6px">'+doctor+'</div>';
   h+='<div style="font-size:13px;color:#888;margin-bottom:10px">Patient health outcomes and engagement achieved through the MySaathi care program.</div>';
   h+='<div style="height:2px;background:#0f766e;margin-bottom:14px"></div>';
-  // Hero KPIs
-  h+='<div style="display:grid;grid-template-columns:1fr;gap:0;border:1px solid #e8e8e8;border-radius:12px;overflow:hidden;margin-bottom:14px">';
-  h+='<div style="background:#1a3a40;color:#fff;padding:24px 20px;position:relative;overflow:hidden">';
+  // Hero KPI — Total Patients + Patients who lost weight merged
+  h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid #d1ede8;border-radius:12px;overflow:hidden;margin-bottom:14px">';
+  h+='<div style="background:#0f766e;color:#fff;padding:24px 20px;position:relative;overflow:hidden">';
   h+='<div style="position:absolute;top:-20px;right:-20px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.06)"></div>';
+  h+='<div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.7);margin-bottom:8px">TOTAL PATIENTS</div>';
+  h+='<div style="font-size:32px;font-weight:700;color:#fff;line-height:1">'+totalPatients+'</div>';
+  h+='</div>';
+  h+='<div style="background:#0d6b63;color:#fff;padding:24px 20px;position:relative;overflow:hidden">';
   h+='<div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.7);margin-bottom:8px">PATIENTS WHO LOST WEIGHT</div>';
   h+='<div style="font-size:32px;font-weight:700;color:#5de8c8;line-height:1">'+pctLost+'%</div>';
   h+='</div>';
   h+='</div>';
-  // Total Patients - full width
-  h+='<div style="border:1px solid #e8e8e8;border-radius:12px;padding:18px 24px;display:flex;align-items:center;gap:14px;margin-bottom:14px">';
-  h+='<div style="width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;background:#f0fdf9;color:#0f766e">◍</div>';
-  h+='<div><div style="font-size:28px;font-weight:700;color:#1a3a40">'+totalPatients+'</div><div style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#888">TOTAL PATIENTS</div></div>';
-  h+='</div>';
-  // Baseline + Current weight
-  if(avgBaseline!=='—'){
-    h+='<div style="display:flex;gap:10px;margin-bottom:10px">';
-    h+='<div style="flex:1;background:#f0fdf9;border:1px solid #d1ede8;border-radius:10px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#888">BASELINE WEIGHT</div><div style="font-size:11px;color:#aaa;margin-top:2px">Month 1 average</div></div><div style="font-size:24px;font-weight:700;color:#1a3a40">'+avgBaseline+' kg</div></div>';
-    h+='<div style="flex:1;background:#f0fdf9;border:1px solid #d1ede8;border-radius:10px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#888">CURRENT WEIGHT</div><div style="font-size:11px;color:#aaa;margin-top:2px">Latest reading average</div></div><div style="font-size:24px;font-weight:700;color:#0f766e">'+avgCurrent+' kg</div></div>';
-    h+='</div>';
-  }
   // MoM
   if(momKeys.length>0){
-    h+='<div style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px"><div style="font-size:16px;font-weight:700;color:#1a3a40">Month on Month Average Weight Loss</div><div style="font-size:11px;color:#aaa">Average change vs. starting weight</div></div>';
+    h+='<div style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px"><div style="font-size:16px;font-weight:700;color:#0f766e">Month on Month Average Weight Loss</div><div style="font-size:11px;color:#aaa">Average change vs. Baseline</div></div>';
     h+='<div style="display:flex;gap:0;border:1px solid #e8e8e8;border-radius:12px;overflow:hidden">';
     momKeys.forEach(function(k,i){
       var avg=(momData[k].total/momData[k].count).toFixed(2);
@@ -2055,26 +2061,26 @@ function generateDrReport(doctor,src){
       var maxVal=Math.abs(parseFloat(avg));
       var barPct=momKeys.length>1?Math.min(Math.round(Math.abs(parseFloat(avg))/Math.abs(parseFloat((momData[momKeys[momKeys.length-1]].total/momData[momKeys[momKeys.length-1]].count).toFixed(2)))*100),100):100;
       if(isLast){
-        h+='<div style="flex:1;padding:16px 10px;text-align:center;background:#1a3a40;color:#fff">';
+        h+='<div style="flex:1;padding:16px 10px;text-align:center;background:#0f766e;color:#fff">';
         h+='<div style="font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.7);margin-bottom:8px">MONTH '+k+'</div>';
         h+='<div style="font-size:18px;font-weight:700">'+avg+' kg</div>';
-        h+='<div style="height:3px;background:#e91e8e;border-radius:2px;margin-top:10px;width:100%"></div>';
+        h+='<div style="height:3px;background:#5de8c8;border-radius:2px;margin-top:10px;width:100%"></div>';
       } else {
         h+='<div style="flex:1;padding:16px 10px;text-align:center;border-right:1px solid #e8e8e8">';
         h+='<div style="font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#888;margin-bottom:8px">MONTH '+k+'</div>';
-        h+='<div style="font-size:18px;font-weight:700;color:#1a3a40">'+avg+' kg</div>';
-        h+='<div style="height:3px;background:#0f766e;border-radius:2px;margin-top:10px;width:'+barPct+'%"></div>';
+        h+='<div style="font-size:18px;font-weight:700;color:#0f766e">'+avg+' kg</div>';
+        h+='<div style="height:3px;background:#14b8a6;border-radius:2px;margin-top:10px;width:'+barPct+'%"></div>';
       }
       h+='</div>';
     });
     h+='</div></div>';
   }
   // Features - names only, no %, no BCA
-  h+='<div style="margin-bottom:10px"><div style="font-size:16px;font-weight:700;color:#1a3a40;margin-bottom:8px">Top Features Explored</div>';
+  h+='<div style="margin-bottom:10px"><div style="font-size:16px;font-weight:700;color:#0f766e;margin-bottom:8px">Top Features Explored</div>';
   h+='<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">';
-  var feats=['Educational Content','Steps Tracker','Diet Logging','Sleep Tracking','Water Intake','Exercise'];
+  var feats=['Diet Logging','Exercise','Educational Content','Steps Tracker','Sleep Tracking','Water Intake'];
   feats.forEach(function(f){
-    h+='<div style="background:#f7fafa;border-radius:8px;padding:12px 16px;font-size:13px;font-weight:500;color:#1a3a40;text-align:center;border-left:3px solid #0f766e">'+f+'</div>';
+    h+='<div style="background:#f0fdf9;border-radius:8px;padding:12px 16px;font-size:13px;font-weight:500;color:#0f766e;text-align:center;border-left:3px solid #0f766e">'+f+'</div>';
   });
   h+='</div></div>';
   // Confidential footer
